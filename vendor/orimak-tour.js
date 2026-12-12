@@ -40,7 +40,31 @@
     return out;
   }
 
+  /* Kullanım Kılavuzu penceresi (#orkGuide) açıkken tur çalışmamalı: driver.js sayfadaki
+     tıklamaları kilitlediği için kılavuzun × düğmesi çalışmaz hale gelir. */
+  var guide = null;
+  var active = null;
+  var pending = false;
+
+  function guideOpen() {
+    return !!guide && !guide.hidden && !guide.classList.contains('ork-off');
+  }
+
+  function watchGuide() {
+    guide = document.getElementById('orkGuide');
+    if (!guide || !window.MutationObserver) return;
+    new MutationObserver(function () {
+      if (guideOpen()) {
+        if (active) active.destroy();
+      } else if (pending) {
+        pending = false;
+        start();
+      }
+    }).observe(guide, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  }
+
   function start() {
+    if (guideOpen()) { pending = true; return; }
     var l = lang();
     var b = labels(l);
     var d = window.driver.js.driver({
@@ -51,9 +75,11 @@
       doneBtnText: b.done,
       steps: buildSteps(l),
       onDestroyed: function () {
+        active = null;
         try { localStorage.setItem(KEY, '1'); } catch (e) {}
       }
     });
+    active = d;
     d.drive();
   }
 
@@ -70,6 +96,7 @@
   function init() {
     if (!window.driver || !cfg.steps) return;
     addButton();
+    watchGuide();
     var seen = false;
     try { seen = !!localStorage.getItem(KEY); } catch (e) {}
     if (!seen) setTimeout(start, 900);
