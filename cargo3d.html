@@ -1014,16 +1014,16 @@ header{border-bottom:2px solid var(--o-head-bar)!important}
         </div>
         <div class="custom-dims hidden" id="customDims">
           <div class="dim-input-group">
-            <label>En (cm)</label>
-            <input type="number" class="dim-input" id="customW" value="590" onchange="applyCustomDims()">
+            <label>Boy / uzunluk (cm)</label>
+            <input type="number" class="dim-input" id="customW" value="590" min="1" step="any" onchange="onCustomDimsChange()">
           </div>
           <div class="dim-input-group">
-            <label>Boy (cm)</label>
-            <input type="number" class="dim-input" id="customD" value="235" onchange="applyCustomDims()">
+            <label>En / genişlik (cm)</label>
+            <input type="number" class="dim-input" id="customD" value="235" min="1" step="any" onchange="onCustomDimsChange()">
           </div>
           <div class="dim-input-group">
             <label>Yükseklik (cm)</label>
-            <input type="number" class="dim-input" id="customH" value="239" onchange="applyCustomDims()">
+            <input type="number" class="dim-input" id="customH" value="239" min="1" step="any" onchange="onCustomDimsChange()">
           </div>
         </div>
       </div>
@@ -1042,9 +1042,9 @@ header{border-bottom:2px solid var(--o-head-bar)!important}
             <input type="text" id="boxName" placeholder="Ürün adı..." value="Kutu A">
           </div>
           <div class="form-row-3col">
-            <div class="input-group"><label>En (cm)</label><input type="number" id="boxW" value="60" min="1"></div>
-            <div class="input-group"><label>Boy (cm)</label><input type="number" id="boxD" value="40" min="1"></div>
-            <div class="input-group"><label>Yükseklik</label><input type="number" id="boxH" value="40" min="1"></div>
+            <div class="input-group"><label>En (cm)</label><input type="number" id="boxW" value="60" min="1" step="any"></div>
+            <div class="input-group"><label>Boy (cm)</label><input type="number" id="boxD" value="40" min="1" step="any"></div>
+            <div class="input-group"><label>Yükseklik</label><input type="number" id="boxH" value="40" min="1" step="any"></div>
           </div>
           <div class="form-row-2">
             <div class="input-group"><label>Ağırlık (kg)</label><input type="number" id="boxWeight" value="25" min="0.1" step="0.1"></div>
@@ -1855,10 +1855,22 @@ function selectCargoSpace(type) {
   if (placedBoxes.length > 0) loadCargo();
 }
 
+// ölçüleri ondalıklı okur (ör. 110.5 cm); boş ya da geçersizse varsayılana döner
+function readDim(id, def) {
+  const v = Math.round(parseFloat(document.getElementById(id).value) * 10) / 10;
+  return v > 0 ? v : def;
+}
+// özel araç ölçüsü değişince özet ve yükleme de yenilenir
+function onCustomDimsChange() {
+  applyCustomDims();
+  updateCargoSummary();
+  if (placedBoxes.length > 0) loadCargo();
+}
+
 function applyCustomDims() {
-  cargoW = parseInt(document.getElementById('customW').value) || 590;
-  cargoD = parseInt(document.getElementById('customD').value) || 235;
-  cargoH = parseInt(document.getElementById('customH').value) || 239;
+  cargoW = readDim('customW', 590);
+  cargoD = readDim('customD', 235);
+  cargoH = readDim('customH', 239);
   CARGO_SPACES.custom.w = cargoW;
   CARGO_SPACES.custom.d = cargoD;
   CARGO_SPACES.custom.h = cargoH;
@@ -2032,7 +2044,7 @@ function drawContainer() {
   containerGroup.add(wireframe);
 
   // Transparent walls
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf39200, transparent: true, opacity: 0.04, side: THREE.DoubleSide });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf39200, transparent: true, opacity: 0.04, side: THREE.DoubleSide, depthWrite: false });
   const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
   walls.position.set(w / 2, h / 2, d / 2);
   containerGroup.add(walls);
@@ -2061,9 +2073,9 @@ document.querySelectorAll('.color-swatch').forEach(s => {
 // ═══════════════════════════════════════════
 function addBox() {
   const name = document.getElementById('boxName').value || 'Kutu';
-  const w = parseInt(document.getElementById('boxW').value) || 60;
-  const d = parseInt(document.getElementById('boxD').value) || 40;
-  const h = parseInt(document.getElementById('boxH').value) || 40;
+  const w = readDim('boxW', 60);
+  const d = readDim('boxD', 40);
+  const h = readDim('boxH', 40);
   const weight = parseFloat(document.getElementById('boxWeight').value) || 25;
   const qty = parseInt(document.getElementById('boxQty').value) || 1;
   const maxStack = parseInt(document.getElementById('boxMaxStack').value) || 0;
@@ -2158,9 +2170,9 @@ function saveEditBox() {
   const bt = boxTypes.find(b => b.id === editingBoxId);
   if (!bt) { cancelEdit(); return; }
   bt.name = document.getElementById('boxName').value || 'Kutu';
-  bt.w = parseInt(document.getElementById('boxW').value) || 60;
-  bt.d = parseInt(document.getElementById('boxD').value) || 40;
-  bt.h = parseInt(document.getElementById('boxH').value) || 40;
+  bt.w = readDim('boxW', 60);
+  bt.d = readDim('boxD', 40);
+  bt.h = readDim('boxH', 40);
   bt.weight = parseFloat(document.getElementById('boxWeight').value) || 25;
   bt.qty = parseInt(document.getElementById('boxQty').value) || 1;
   bt.maxStack = parseInt(document.getElementById('boxMaxStack').value) || 0;
@@ -2281,76 +2293,202 @@ function clearBoxMeshes() {
   boxMeshes = []; edgeLines = []; orderSprites = [];
 }
 
+// ── Yerleştirme motoru ──
+// Tek bir kurala bağlı kalmak yerine (eski sürüm her kutuda yalnız "en geniş duran yönü" seçiyor, bu yüzden
+// yan yana sığacak kutuları sığdıramıyordu) birçok dizilim denenir ve en iyisi alınır:
+//   1) en çok yük  2) en kısa yükleme boyu + en alçak istif.
+// Hesap tam sayı milimetre ile yapılır. Her kutunun tabanı tamamen zemine ya da alttaki kutulara oturur.
+function packCargo(types, cargo, budgetMs) {
+  const MM = v => Math.round(v * 10);
+  const CW = MM(cargo.w), CD = MM(cargo.d), CH = MM(cargo.h);
+  const has = (b, s) => (b.symbols || []).includes(s);
+  const T = types.map((b, ti) => {
+    const W = MM(b.w), D = MM(b.d), H = MM(b.h);
+    const all = b.orientation === 'yatay' && !has(b, 'up')
+      ? [[W, H, D], [H, W, D], [D, H, W], [H, D, W]]
+      : [[W, D, H], [D, W, H]];
+    const seen = new Set();
+    const rots = all.map(r => ({ w: r[0], d: r[1], h: r[2] })).filter(r => {
+      const k = r.w + '|' + r.d + '|' + r.h;
+      if (seen.has(k) || r.w > CW || r.d > CD || r.h > CH) return false;
+      seen.add(k); return true;
+    });
+    const heavy = has(b, 'heavy'), noTop = has(b, 'fragile') || has(b, 'nostack');
+    return { ti, rots, qty: Math.max(0, b.qty | 0), wt: b.weight || 0, vol: W * D * H, heavy, noTop,
+      max: b.maxStack > 0 ? b.maxStack : Infinity, rank: (heavy ? 0 : 1) + (noTop ? 2 : 0) };
+  });
+  const track = T.some(t => t.max < Infinity);   // istif sınırı varsa yükler alttaki kutulara dağıtılarak izlenir
+
+  // genişliğin kalanını en iyi dolduran birleşim: gap[r] = r mm içinde en az kaç mm boş kalır
+  const depths = [...new Set(T.flatMap(t => t.qty ? t.rots.map(r => r.d) : []))];
+  const reach = new Uint8Array(CD + 1); reach[0] = 1;
+  for (let i = 1; i <= CD; i++) for (const d of depths) if (i >= d && reach[i - d]) { reach[i] = 1; break; }
+  const gap = new Int32Array(CD + 1);
+  for (let i = 1; i <= CD; i++) gap[i] = reach[i] ? 0 : gap[i - 1] + 1;
+
+  let seed = 12345;
+  const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+
+  function build(P) {
+    const left = T.map(t => t.qty), out = [], tops = new Map();
+    let total = left.reduce((a, b) => a + b, 0);
+    let spaces = [{ x: 0, z: 0, w: CW, d: CD, y: 0 }];
+    const inside = (a, b) => a.y === b.y && a.x >= b.x && a.z >= b.z && a.x + a.w <= b.x + b.w && a.z + a.d <= b.z + b.d;
+    const addSpace = s => {
+      if (s.w <= 0 || s.d <= 0 || s.y >= CH) return false;
+      for (const o of spaces) if (inside(s, o)) return false;
+      spaces = spaces.filter(o => !inside(o, s)); spaces.push(s); return true;
+    };
+    // aynı yükseklikteki komşu kutu üstleri tek bir alan olarak da kullanılabilir
+    const addTop = s0 => {
+      const q = [s0]; let guard = 0;
+      while (q.length && guard++ < 60) {
+        const s = q.pop();
+        if (!addSpace(s) || !P.merge) continue;
+        for (const o of spaces.slice()) {
+          if (o === s || o.y !== s.y) continue;
+          const x0 = Math.max(s.x, o.x), x1 = Math.min(s.x + s.w, o.x + o.w), z0 = Math.max(s.z, o.z), z1 = Math.min(s.z + s.d, o.z + o.d);
+          if (x0 <= x1 && z1 > z0) { const x = Math.min(s.x, o.x); q.push({ x, z: z0, w: Math.max(s.x + s.w, o.x + o.w) - x, d: z1 - z0, y: s.y }); }
+          if (z0 <= z1 && x1 > x0) { const z = Math.min(s.z, o.z); q.push({ x: x0, z, w: x1 - x0, d: Math.max(s.z + s.d, o.z + o.d) - z, y: s.y }); }
+        }
+      }
+    };
+    const supports = b => {
+      const r = [];
+      for (const o of tops.get(b.y) || []) {
+        const a = Math.min(b.x + b.w, o.x + o.w) - Math.max(b.x, o.x), c = Math.min(b.z + b.d, o.z + o.d) - Math.max(b.z, o.z);
+        if (a > 0 && c > 0) r.push([o, a * c / (b.w * b.d)]);
+      }
+      return r;
+    };
+    const press = (b, kg, log) => {   // kg yükü b'nin altındakilere dağıt; sınır aşılırsa false
+      for (const [o, f] of b.sup) {
+        o.load += kg * f; log.push([o, kg * f]);
+        if (o.load > T[o.t].max + 1e-6 || !press(o, kg * f, log)) return false;
+      }
+      return true;
+    };
+    const put = b => {
+      out.push(b); left[b.t]--; total--;
+      const k = b.y + b.h; if (!tops.has(k)) tops.set(k, []); tops.get(k).push(b);
+    };
+    const tryPut = b => {
+      b.load = 0; b.sup = [];
+      if (track && b.y > 0) {
+        b.sup = supports(b); const log = [];
+        if (!press(b, T[b.t].wt, log)) { log.forEach(([o, k]) => { o.load -= k; }); return false; }
+      }
+      put(b); return true;
+    };
+
+    while (total > 0 && spaces.length) {
+      let si = 0;
+      for (let i = 1; i < spaces.length; i++) {
+        const a = spaces[i], b = spaces[si];
+        const c = P.layer ? (a.y - b.y || a.x - b.x || a.z - b.z) : (a.x - b.x || a.y - b.y || a.z - b.z);
+        if (c < 0 || (c === 0 && a.w * a.d > b.w * b.d)) si = i;
+      }
+      const sp = spaces[si], sh = CH - sp.y, cands = [];
+      let rank = 9;
+      if (P.staged) T.forEach((t, i) => { if (left[i] && !(t.heavy && sp.y > 0) && t.rots.some(r => r.w <= sp.w && r.d <= sp.d && r.h <= sh)) rank = Math.min(rank, t.rank); });
+      for (const t of T) {
+        const q = left[t.ti];
+        if (!q || (t.heavy && sp.y > 0) || (P.staged && t.rank !== rank)) continue;
+        for (const r of t.rots) {
+          if (r.w > sp.w || r.d > sp.d || r.h > sh) continue;
+          const mz = Math.min(q, Math.floor(sp.d / r.d));
+          const my = t.heavy || t.noTop ? 1 : Math.floor(sh / r.h);
+          for (let nz = mz; nz >= 1; nz--) {
+            if (nz < mz && !P.mix) break;
+            const ny = Math.max(1, Math.min(P.single ? 1 : my, Math.floor(q / nz)));
+            const nx = P.long ? Math.max(1, Math.min(Math.floor(sp.w / r.w), Math.floor(q / (nz * ny)))) : 1;
+            const rest = sp.d - nz * r.d, waste = P.mix ? gap[rest] : rest;
+            let s = P.big * t.vol / (CW * CD * CH) * 50
+              + (1 - waste / sp.d) + 0.6 * (ny * r.h / sh) + 0.02 * nz * r.d / sp.d
+              + P.wfit * (1 - (sp.w % r.w) / sp.w) - P.thin * r.w / CW;
+            if (P.noise) s += P.noise * (rnd() - 0.5);
+            cands.push({ t, r, nx, ny, nz, s });
+          }
+        }
+      }
+      cands.sort((a, b) => b.s - a.s);
+      let done = false;
+      for (const c of cands) {
+        const { t, r } = c; let gotX = 0, gotY = 0, gotZ = 0;
+        if (!track) {
+          for (let i = 0; i < c.nx; i++) for (let j = 0; j < c.ny; j++) for (let k = 0; k < c.nz; k++)
+            tryPut({ t: t.ti, x: sp.x + i * r.w, y: sp.y + j * r.h, z: sp.z + k * r.d, w: r.w, d: r.d, h: r.h });
+          gotX = c.nx; gotY = c.ny; gotZ = c.nz;
+        } else {
+          // istif sınırı varken kutular tek tek konur, üstleri ayrı alan kalır
+          const b = { t: t.ti, x: sp.x, y: sp.y, z: sp.z, w: r.w, d: r.d, h: r.h };
+          if (!tryPut(b)) continue;
+          gotX = gotY = gotZ = 1;
+        }
+        const F = { x: sp.x, z: sp.z, w: gotX * r.w, d: gotZ * r.d, y: sp.y }, ty = sp.y + gotY * r.h;
+        const old = spaces; spaces = []; const parts = [];
+        for (const o of old) {
+          if (o.y >= ty || o.x >= F.x + F.w || o.x + o.w <= F.x || o.z >= F.z + F.d || o.z + o.d <= F.z || o.y < sp.y) { spaces.push(o); continue; }
+          parts.push({ ...o, w: F.x - o.x }, { ...o, x: F.x + F.w, w: o.x + o.w - F.x - F.w },
+            { ...o, d: F.z - o.z }, { ...o, z: F.z + F.d, d: o.z + o.d - F.z - F.d });
+        }
+        parts.forEach(addSpace);
+        if (!t.noTop) addTop({ x: F.x, z: F.z, w: F.w, d: F.d, y: ty });
+        done = true; break;
+      }
+      if (!done) spaces.splice(spaces.indexOf(sp), 1);
+    }
+    let vol = 0, len = 0, top = 0;
+    out.forEach(b => { vol += b.w * b.d * b.h; len = Math.max(len, b.x + b.w); top = Math.max(top, b.y + b.h); });
+    return { out, vol, cost: len + top / 2 };
+  }
+
+  let best = null;
+  const consider = r => { if (!best || r.vol > best.vol || (r.vol === best.vol && r.cost < best.cost - 20)) best = r; };
+  const base = { merge: true, staged: true, mix: true, long: false, layer: false, single: false, big: 0, wfit: 0, thin: 0, noise: 0 };
+  const t0 = Date.now();
+  for (const staged of [true, false]) for (const layer of [false, true]) for (const mix of [true, false])
+    for (const long of [false, true]) for (const big of [0, 1]) for (const merge of [true, false])
+      if (!best || Date.now() - t0 < budgetMs) consider(build({ ...base, staged, layer, mix, long, big, merge }));
+  // kalan sürede rastgele çeşitlemeler (sabit tohum: aynı girdi → aynı sıra)
+  for (let i = 0; i < 1500 && Date.now() - t0 < budgetMs; i++)
+    consider(build({ merge: rnd() < 0.7, staged: rnd() < 0.5, mix: rnd() < 0.8, long: rnd() < 0.5, layer: rnd() < 0.4, single: rnd() < 0.2,
+      big: rnd() < 0.5 ? rnd() * 2 : 0, wfit: rnd() * 0.6, thin: rnd() < 0.3 ? rnd() : 0, noise: 0.1 + rnd() * 1.2 }));
+
+  // yükleme sırası: dipten kapıya, alttaki her zaman üsttekinden önce
+  const rest = best.out.slice().sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z), seq = [], byTop = new Map();
+  rest.forEach(b => { const k = b.y + b.h; if (!byTop.has(k)) byTop.set(k, []); byTop.get(k).push(b); });
+  const seen = new Set();
+  const visit = b => {
+    if (seen.has(b)) return; seen.add(b);
+    if (b.y > 0) (byTop.get(b.y) || []).forEach(o => { if (o.x < b.x + b.w && o.x + o.w > b.x && o.z < b.z + b.d && o.z + o.d > b.z) visit(o); });
+    seq.push(b);
+  };
+  rest.forEach(visit);
+  const left = T.map(t => t.qty); seq.forEach(b => left[b.t]--);
+  return { placed: seq.map(b => ({ t: b.t, x: b.x / 10, y: b.y / 10, z: b.z / 10, w: b.w / 10, d: b.d / 10, h: b.h / 10 })), left };
+}
+
 function loadCargo() {
   placedBoxes = [];
   unplacedBoxes = [];
   clearBoxMeshes();
 
-  let allBoxes = [];
-  boxTypes.forEach(bt => {
-    for (let i = 0; i < bt.qty; i++) allBoxes.push({ ...bt, instanceId: allBoxes.length });
+  const res = packCargo(boxTypes, { w: cargoW, d: cargoD, h: cargoH }, 500);
+  res.placed.forEach((p, i) => {
+    const box = boxTypes[p.t];
+    placedBoxes.push({
+      x: p.x, y: p.y, z: p.z, w: p.w, d: p.d, h: p.h,
+      name: box.name, color: box.color, weight: box.weight,
+      origW: box.w, origD: box.d, origH: box.h,
+      maxStack: box.maxStack || 0, symbols: box.symbols || [],
+      orientation: box.orientation || 'dikey',
+      loadOrder: i + 1,
+    });
   });
-  const SYM = (b, s) => (b.symbols || []).includes(s);
-  const keyLess = (p, q) => { for (let k = 0; k < p.length; k++) { if (Math.abs(p[k] - q[k]) > 1e-6) return p[k] < q[k]; } return false; };
-  allBoxes.sort((a, b) => {
-    const ra = (SYM(a, 'heavy') ? 0 : 1) + (SYM(a, 'fragile') || SYM(a, 'nostack') ? 2 : 0);
-    const rb = (SYM(b, 'heavy') ? 0 : 1) + (SYM(b, 'fragile') || SYM(b, 'nostack') ? 2 : 0);
-    return ra - rb || (b.w * b.d * b.h) - (a.w * a.d * a.h) || (b.weight || 0) - (a.weight || 0);
-  });
-
-  // Serbest alanlar (giyotin bölme). maxLoad: bu alana konacak kutuların taşıyıcı kutuya bindirebileceği kalan yük (kg)
-  const spaces = [{ x: 0, y: 0, z: 0, w: cargoW, d: cargoD, h: cargoH, maxLoad: Infinity }];
-
-  allBoxes.forEach(box => {
-    // Kullanıcının girdiği boyutlar korunur; yalnızca hangi eksende duracakları değişir.
-    const W = box.w, D = box.d, H = box.h;
-    let rotations;
-    if (box.orientation === 'yatay' && !SYM(box, 'up')) {
-      rotations = [
-        { w: W, d: H, h: D }, { w: H, d: W, h: D },
-        { w: D, d: H, h: W }, { w: H, d: D, h: W },
-      ];
-    } else {
-      rotations = [{ w: W, d: D, h: H }, { w: D, d: W, h: H }];
-    }
-    const wt = box.weight || 0;
-    let best = null;
-    for (let si = 0; si < spaces.length; si++) {
-      const sp = spaces[si];
-      if (SYM(box, 'heavy') && sp.y > 0) continue;          // ağır kutu yalnız tabana
-      if (sp.y > 0 && wt > sp.maxLoad) continue;            // alttaki kutunun istif sınırı
-      for (const rot of rotations) {
-        if (rot.w > sp.w || rot.d > sp.d || rot.h > sp.h) continue;
-        // duvar örerek yükle: önce önden (x), sonra alttan (y), sonra yandan (z); en iyi oturan yön
-        const key = [sp.x, sp.y, sp.z, (sp.d - rot.d), (sp.w - rot.w)];
-        if (!best || keyLess(key, best.key)) best = { si, sp, rot, key };
-      }
-    }
-    if (best) {
-      const { sp, rot, si } = best;
-      placedBoxes.push({
-        x: sp.x, y: sp.y, z: sp.z,
-        w: rot.w, d: rot.d, h: rot.h,
-        name: box.name, color: box.color, weight: box.weight,
-        origW: box.w, origD: box.d, origH: box.h,
-        maxStack: box.maxStack || 0, symbols: box.symbols || [],
-        orientation: box.orientation || 'dikey',
-        loadOrder: placedBoxes.length + 1,
-      });
-      spaces.splice(si, 1);
-      const rest = sp.maxLoad - (sp.y > 0 ? wt : 0);
-      if (sp.w - rot.w > 0)
-        spaces.push({ x: sp.x + rot.w, y: sp.y, z: sp.z, w: sp.w - rot.w, d: sp.d, h: sp.h, maxLoad: sp.y > 0 ? rest : Infinity });
-      if (sp.d - rot.d > 0)
-        spaces.push({ x: sp.x, y: sp.y, z: sp.z + rot.d, w: rot.w, d: sp.d - rot.d, h: sp.h, maxLoad: sp.y > 0 ? rest : Infinity });
-      const noTop = SYM(box, 'fragile') || SYM(box, 'nostack');
-      if (sp.h - rot.h > 0 && !noTop) {
-        const own = box.maxStack > 0 ? box.maxStack : Infinity;
-        spaces.push({ x: sp.x, y: sp.y + rot.h, z: sp.z, w: rot.w, d: rot.d, h: sp.h - rot.h, maxLoad: Math.min(own, sp.y > 0 ? rest : Infinity) });
-      }
-    } else {
-      unplacedBoxes.push({ name: box.name, w: box.w, d: box.d, h: box.h, weight: box.weight });
-    }
+  res.left.forEach((n, t) => {
+    const box = boxTypes[t];
+    for (let i = 0; i < n; i++) unplacedBoxes.push({ name: box.name, w: box.w, d: box.d, h: box.h, weight: box.weight });
   });
   // kısmi yükte blok seçilen hizaya (sol / orta / sağ) yerleştirilir
   alignBlock();
@@ -2507,7 +2645,7 @@ function renderPlacedBoxes(animateIn) {
     if (!m.position || m.isSprite) return; // skip sprites
     const targetY = m.position.y;
     m.position.y = targetY + 2;
-    const startTime = performance.now() + i * 50;
+    const startTime = performance.now() + i * Math.min(50, 1500 / boxMeshes.length);  // çok kutuda animasyon uzamasın
     function animIn(now) {
       const t = Math.min(1, (now - startTime) / 350);
       if (t < 0) { requestAnimationFrame(animIn); return; }
