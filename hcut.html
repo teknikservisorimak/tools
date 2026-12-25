@@ -323,6 +323,38 @@ ul.notes li.crit{color:var(--o-bad-tx)!important} ul.notes li.wr{color:var(--o-w
 .dz{background:var(--o-panel)!important}
 .o-theme{width:36px;height:36px}
 @media print{:root{--o-page:#fff}}
+/* ---- yazdırma raporu: ekranda gizli, yalnız kâğıtta görünür ---- */
+#rapor{display:none}
+@page{size:A4 portrait;margin:11mm}
+@media print{
+  html.rp,html.rp body{background:#fff!important;color:#111!important;color-scheme:light!important;margin:0!important;padding:0!important;min-height:0!important}
+  html.rp body>*:not(#rapor){display:none!important}
+  html.rp #rapor{display:block;font-size:9.5pt;line-height:1.35;color:#111}
+  #rapor *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+  #rapor .rh{display:flex;align-items:center;gap:12px;border-bottom:2px solid #F39200;padding-bottom:7px;margin-bottom:10px}
+  #rapor .rh img{height:28px;width:auto}
+  #rapor h1{font-size:15pt;margin:0;font-weight:800;color:#111}
+  #rapor .rh .rd{margin-left:auto;text-align:right;font-size:8.5pt;color:#444}
+  #rapor h2{font-size:11pt;margin:13px 0 5px;color:#111;font-weight:800;break-after:avoid}
+  #rapor .rs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  #rapor .rs div{border:1px solid #bbb;border-radius:5px;padding:5px 8px;font-size:8pt;color:#444}
+  #rapor .rs b{display:block;font-size:12.5pt;color:#111}
+  #rapor .rs .f b,#rapor td.f{color:#B3261E;font-weight:700}
+  #rapor table{width:100%;border-collapse:collapse;font-size:8.8pt}
+  #rapor th,#rapor td{border:1px solid #bbb;padding:3px 6px;text-align:right;color:#111;background:#fff}
+  #rapor td.f{color:#B3261E}
+  #rapor th{background:#eee;font-weight:700}
+  #rapor .l{text-align:left}
+  #rapor tr{break-inside:avoid}
+  #rapor thead{display:table-header-group}
+  #rapor tbody.tot td{background:#f3f3f3;font-weight:700}
+  #rapor i.sw{display:inline-block;width:9px;height:9px;margin-right:5px;border:1px solid #777}
+  #rapor .lv{break-before:page}
+  #rapor .cz{text-align:center;margin-top:8px;break-inside:avoid}
+  #rapor canvas{width:auto!important;height:auto!important;max-width:100%;max-height:100mm;margin:0 auto!important;background:#fff!important;border:0}
+  #rapor .nt{font-size:8.5pt;color:#444;margin:5px 0 0}
+  #rapor .kr{border:1.5px solid #B3261E;color:#B3261E;border-radius:5px;padding:5px 8px;margin-top:8px;font-weight:700}
+}
 </style><!--/OK:css--></head>
 <div class="header">
   <div class="header-left"><!--OK:home--><a href="./" class="o-home" title="Dijital Araçlar ana sayfası">← Araçlar</a><!--/OK:home-->
@@ -584,7 +616,7 @@ function drawLayout(canvas,a,names){
       c.strokeStyle=col;c.lineWidth=.8;c.strokeRect(px,py,pw,ph);
       const key=it.Width+"x"+it.Height, nmv=names[key];
       rects.push({px:px,py:py,pw:pw,ph:ph,lb:(nmv?nmv+" · ":"")+it.Width+" × "+it.Height+" mm · Raf "+sh.ShelfId+" · Parça #"+it.ItemId});
-      boxLabel(nmv||(it.Width+"×"+it.Height),px,py,pw,ph,"#eef4fb",false,nmv?(it.Width+"×"+it.Height):null);
+      boxLabel(nmv||(it.Width+"×"+it.Height),px,py,pw,ph,TC().ink,false,nmv?(it.Width+"×"+it.Height):null);
       if(it.Height<sh.MaxHeight){       // parçanın üstünde kalan fire
         const fh=(sh.MaxHeight-it.Height)*sc, fy=Y(top+it.Height);
         if(S.fire){c.fillStyle="#e0342a";c.fillRect(px,fy,pw,fh);}
@@ -857,13 +889,117 @@ function savePng(){
   });
 }
 
+/* ---------------- yazdırma raporu ----------------
+   Yazdır düğmesi de Ctrl+P de aynı raporu basar: genel özet + her levha için ayrı sayfa.
+   Ekranda hangi levha seçili olursa olsun yüklü TÜM levhalar rapora girer. */
+function raporHtml(){
+  const F=S.files, m2=v=>nf3(v/1e6), pc=v=>nf2(v*100)+"%";
+  const T={levha:0,parca:0,alan:0,dolu:0};
+  const ham=new Map(), olcu=new Map();
+  F.forEach((e,i)=>{
+    const a=e.a,q=a.adet;
+    T.levha+=q;T.parca+=a.totalItems*q;T.alan+=a.sheetArea*q;T.dolu+=a.usedArea*q;
+    const hk=a.ys.Width+" × "+a.ys.Height;ham.set(hk,(ham.get(hk)||0)+q);
+    a.sizes.forEach(g=>{
+      /* çevrilerek yerleştirilen parça aynı üründür: 30×350 ile 350×30 tek satırda toplanır */
+      const k=Math.min(g.w,g.h)+"x"+Math.max(g.w,g.h);
+      if(!olcu.has(k))olcu.set(k,{w:g.w,h:g.h,n:0,ad:new Set(),yon:new Map(),lv:new Map()});
+      const o=olcu.get(k),c=g.n*q,y=g.w+"×"+g.h;
+      o.n+=c;o.yon.set(y,(o.yon.get(y)||0)+c);o.lv.set(i,(o.lv.get(i)||0)+c);
+      if(e.names[g.key])o.ad.add(e.names[g.key]);
+    });
+  });
+  const no=e=>"Levha "+esc(e.obj.Yerlesim.YerlesimId);
+  const receteler=[...new Set(F.map(e=>e.obj.Name||e.name))];
+  const cokRecete=receteler.length>1;
+  const olculer=[...olcu.values()].sort((x,y)=>y.n*y.w*y.h-x.n*x.w*x.h);
+  const st=(k,v,c)=>'<div'+(c?' class="'+c+'"':'')+'>'+k+'<b>'+v+'</b></div>';
+  const logo=document.querySelector("img.o-logo-dark");
+  const bas=(t,s)=>'<div class="rh">'+(logo?'<img src="'+logo.src+'" alt="ORİMAK">':'')+'<h1>'+t+'</h1><div class="rd">'+s+'</div></div>';
+  const tarih=new Date().toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"});
+
+  let h=bas("Kesim Raporu",esc(receteler.join(", "))+"<br>"+tarih)+
+    '<div class="rs">'+
+      st("Kullanılacak levha",nf(T.levha)+" adet")+
+      st("Farklı yerleşim",nf(F.length))+
+      st("Toplam parça",nf(T.parca))+
+      st("Farklı ölçü",nf(olculer.length))+
+      st("Toplam levha alanı",m2(T.alan)+" m²")+
+      st("Kullanılan alan",m2(T.dolu)+" m²")+
+      st("Toplam fire",m2(T.alan-T.dolu)+" m²","f")+
+      st("Ortalama fire oranı",pc((T.alan-T.dolu)/T.alan),"f")+
+    '</div>'+
+    '<p class="nt"><b>Ham levha:</b> '+[...ham].map(x=>x[0]+" mm — "+nf(x[1])+" adet").join(" · ")+'</p>'+
+    '<h2>Levhalar ve fire oranları</h2><table><thead><tr><th class="l">Levha</th>'+(cokRecete?'<th class="l">Reçete</th>':'')+
+      '<th>Ham ölçü (G×Y mm)</th><th>Levha adedi</th><th>Raf</th><th>Levhada parça</th><th>Toplam parça</th><th>Fire m² (levha başı)</th><th>Fire</th></tr></thead><tbody>'+
+    F.map(e=>{const a=e.a;return '<tr><td class="l"><b>'+no(e)+'</b></td>'+(cokRecete?'<td class="l">'+esc(e.obj.Name||e.name)+'</td>':'')+
+      '<td>'+a.ys.Width+' × '+a.ys.Height+'</td><td>'+nf(a.adet)+'</td><td>'+a.shelves.length+'</td><td>'+nf(a.totalItems)+'</td><td>'+nf(a.totalItems*a.adet)+
+      '</td><td>'+m2(a.sheetArea-a.usedArea)+'</td><td class="f">'+pc((a.sheetArea-a.usedArea)/a.sheetArea)+'</td></tr>';}).join("")+
+    '</tbody><tbody class="tot"><tr><td class="l" colspan="'+(cokRecete?3:2)+'">TOPLAM</td><td>'+nf(T.levha)+'</td><td></td><td></td><td>'+nf(T.parca)+
+      '</td><td>'+m2(T.alan-T.dolu)+' (tümü)</td><td class="f">'+pc((T.alan-T.dolu)/T.alan)+'</td></tr></tbody></table>'+
+    '<h2>Kesilecek tüm ölçüler</h2><table><thead><tr><th class="l">Ölçü (G×Y mm)</th><th class="l">Ad</th><th>Toplam adet</th><th>Alan m²</th><th class="l">Hangi levhada kaç adet</th></tr></thead><tbody>'+
+    olculer.map(o=>'<tr><td class="l"><b>'+o.w+' × '+o.h+'</b>'+(o.yon.size>1?'<br><small>'+[...o.yon].map(y=>y[0]+": "+nf(y[1])).join(" + ")+'</small>':'')+
+      '</td><td class="l">'+esc([...o.ad].join(", "))+'</td><td><b>'+nf(o.n)+'</b></td><td>'+m2(o.n*o.w*o.h)+'</td><td class="l">'+
+      [...o.lv].map(x=>no(F[x[0]])+(cokRecete?" ("+esc(F[x[0]].obj.Name||F[x[0]].name)+")":"")+": "+nf(x[1])).join(" · ")+'</td></tr>').join("")+
+    '</tbody><tbody class="tot"><tr><td class="l" colspan="2">TOPLAM</td><td>'+nf(T.parca)+'</td><td>'+m2(T.dolu)+'</td><td></td></tr></tbody></table>';
+
+  F.forEach((e,i)=>{
+    const a=e.a,fa=a.sheetArea-a.usedArea,ad=k=>esc(e.names[k]||"");
+    h+='<section class="lv">'+bas(no(e),esc(e.obj.Name||e.name)+"<br>Sayfa grubu "+(i+1)+" / "+F.length)+
+      '<div class="rs">'+st("Ham levha (G×Y)",a.ys.Width+" × "+a.ys.Height)+st("Bu yerleşimden",nf(a.adet)+" levha")+
+        st("Levhada parça",nf(a.totalItems))+st("Fire oranı",pc(fa/a.sheetArea),"f")+'</div>'+
+      a.notes.filter(n=>n.t==="crit").map(n=>'<div class="kr">⚠ '+n.m+'</div>').join("")+
+      (S.zoom?'<div class="cz" data-i="'+i+'"></div>':'')+
+      '<h2>Bu levhadaki ölçüler</h2><table><thead><tr><th class="l">Ölçü (G×Y mm)</th><th class="l">Ad</th><th>Levhada</th><th>Toplam (×'+nf(a.adet)+')</th><th>Alan m²</th><th>Levha payı</th><th>Raf</th></tr></thead><tbody>'+
+      a.sizes.map(g=>'<tr><td class="l"><i class="sw" style="background:'+g.color+'"></i><b>'+g.w+' × '+g.h+'</b></td><td class="l">'+ad(g.key)+'</td><td>'+nf(g.n)+'</td><td>'+nf(g.n*a.adet)+
+        '</td><td>'+m2(g.area)+'</td><td>'+nf2(g.pct)+'%</td><td>'+[...g.shelves].sort((x,y)=>x-y).join(", ")+'</td></tr>').join("")+
+      '</tbody><tbody class="tot"><tr><td class="l" colspan="2">TOPLAM</td><td>'+nf(a.totalItems)+'</td><td>'+nf(a.totalItems*a.adet)+'</td><td>'+m2(a.usedArea)+'</td><td>'+pc(a.usedArea/a.sheetArea)+'</td><td></td></tr></tbody></table>'+
+      '<h2>Raf detayı</h2><table><thead><tr><th class="l">Raf</th><th>Yükseklik</th><th class="l">İçindeki ölçüler</th><th>Parça</th><th>Dolu genişlik</th><th>Kalan genişlik</th></tr></thead><tbody>'+
+      a.rows.map(r=>'<tr><td class="l"><b>Raf '+r.id+'</b></td><td>'+r.mh+'</td><td class="l">'+r.detail.map(g=>g.w+"×"+g.h+" ×"+g.n+(ad(g.key)?" ("+ad(g.key)+")":"")).join(" · ")+
+        '</td><td>'+r.cnt+'</td><td>'+r.usedW+'</td><td'+(r.remW>0?' class="f"':'')+'>'+r.remW+'</td></tr>').join("")+'</tbody></table>'+
+      (a.wastes.length?'<h2>Fire parçaları</h2><table><thead><tr><th class="l">Ölçü (G×Y mm)</th><th>Adet</th><th>Alan m²</th><th>Levha payı</th><th class="l">Konum</th></tr></thead><tbody>'+
+        a.wastes.map(g=>'<tr><td class="l"><b>'+g.w+' × '+g.h+'</b></td><td>'+g.n+'</td><td>'+m2(g.area)+'</td><td>'+nf2(g.area/a.sheetArea*100)+'%</td><td class="l">'+[...g.where].join(" · ")+'</td></tr>').join("")+
+        '</tbody><tbody class="tot"><tr><td class="l">TOPLAM FİRE</td><td>'+a.wastes.reduce((s,g)=>s+g.n,0)+'</td><td>'+m2(fa)+'</td><td class="f">'+pc(fa/a.sheetArea)+'</td><td></td></tr></tbody></table>':'')+
+      '</section>';
+  });
+  return h;
+}
+function raporHazirla(){
+  raporKaldir();
+  if(!S.files.length)return;
+  const r=document.createElement("div");r.id="rapor";r.innerHTML=raporHtml();document.body.appendChild(r);
+  /* çizimler kâğıtta her zaman açık temayla çizilir; ekrandaki tema ve boyut hemen geri yüklenir */
+  const root=document.documentElement,tema=root.getAttribute("data-theme"),zoom=S.zoom;
+  try{
+    root.setAttribute("data-theme","light");S.zoom=640;
+    r.querySelectorAll(".cz").forEach((d,_,hep)=>{
+      const e=S.files[+d.dataset.i];let cv=document.createElement("canvas");
+      drawLayout(cv,e.a,e.names);
+      if(hep.length>15){                       // çok levhada bellek şişmesin
+        const k=document.createElement("canvas");k.width=cv.width/2;k.height=cv.height/2;
+        k.getContext("2d").drawImage(cv,0,0,k.width,k.height);cv.width=cv.height=0;cv=k;
+      }
+      d.appendChild(cv);
+    });
+  }finally{
+    S.zoom=zoom;if(tema==null)root.removeAttribute("data-theme");else root.setAttribute("data-theme",tema);
+  }
+  root.classList.add("rp");
+}
+function raporKaldir(){
+  const r=$("#rapor");if(r)r.remove();
+  document.documentElement.classList.remove("rp");
+}
+window.addEventListener("beforeprint",raporHazirla);
+window.addEventListener("afterprint",raporKaldir);
+
 /* ---------------- events ---------------- */
 $("#pick").onclick=()=>$("#file").click();
 $("#file").onchange=e=>{addFiles(e.target.files);e.target.value="";};
 $("#clr").onclick=()=>{S.files=[];B.edit=null;bEditTag();render();$("#empty").style.display="block";};
 $("#csv").onclick=csv;
 $("#png").onclick=savePng;
-$("#prn").onclick=()=>window.print();
+$("#prn").onclick=()=>{if(!S.files.length){alert("Önce bir reçete açın veya oluşturun.");return;}window.print();};
 $("#tglLbl").onclick=e=>{S.labels=!S.labels;e.currentTarget.classList.toggle("on",S.labels);render();};
 $("#tglFire").onclick=e=>{S.fire=!S.fire;e.currentTarget.classList.toggle("on",S.fire);render();};
 $("#zoom").onchange=e=>{S.zoom=+e.target.value;render();};
