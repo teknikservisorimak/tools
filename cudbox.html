@@ -863,7 +863,9 @@ html #orkGuide .ork-steps>li,html #orkGuide .ork-card{background:var(--o-panel2)
   <div class="tab" data-i18n-tab="tab_designer" onclick="switchTab('designer')">✏️ Kutu Tasarımcısı</div>
   <div class="tab" data-i18n-tab="tab_converter" onclick="switchTab('converter')">🔄 Excel Dönüştürücü</div>
   <div class="tab" onclick="switchTab('excelrapor')">📦 CUDBOX → Excel</div>
+  <!-- KASET OFSET ŞİMDİLİK KAPALI (Orimak Takip > Servis Takip > Makine sekmesinde). Geri açmak için bu satırı ve kılavuzdaki "Kaset Ofset" yorumlarını açın.
   <div class="tab" data-i18n-tab="tab_offset" onclick="switchTab('offset')">📏 Kaset Ofset</div>
+  -->
   <div class="tab" onclick="switchTab('txtolustur')">📝 TXT Oluşturucu</div>
   <div class="tab" onclick="switchTab('datolustur')">📄 DAT Oluşturucu</div>
   <div class="tab" data-i18n-tab="tab_templates" onclick="switchTab('templates')">📐 Şablonlar</div>
@@ -8154,7 +8156,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <div class="ork-bd" data-ork-close></div>
   <div class="ork-dlg">
     <div class="ork-hd">
-      <div class="ork-ttl">📖 <div>CUDBOX Üretici<small>Excel'den toplu .cudbox üretimi, tasarım ve kaset ofset</small></div></div>
+      <div class="ork-ttl">📖 <div>CUDBOX Üretici<small>Excel'den toplu .cudbox üretimi ve tasarım</small></div></div>
       <div class="ork-sp"></div>
       <input class="ork-search" id="orkGuideSearch" type="search" placeholder="Kılavuzda ara…" autocomplete="off">
       <button class="ork-ib" id="orkGuidePrint" type="button">🖨 Yazdır</button>
@@ -8168,7 +8170,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="ork-lead">
             <p><b>CUDBOX Üretici</b>, kesim makinesinin okuduğu <b>.cudbox</b> kutu dosyalarını <b>tek tek elle değil, toplu halde</b> üretmeye yarar.
             Elinizde bir Excel listesi (ya da makineden gelen bir .dat dosyası) varsa, her satır için ayrı bir kutu dosyası saniyeler içinde hazırlanır.</p>
-            <p style="margin-top:8px">Ayrıca: kutuyu sıfırdan çizebilir, iki kutuyu tek kalıpta birleştirebilir, makinenin kaset ofsetlerini hesaplayabilir,
+            <p style="margin-top:8px">Ayrıca: kutuyu sıfırdan çizebilir, iki kutuyu tek kalıpta birleştirebilir,
             <b>QBOX.txt</b> ve <b>.dat</b> kesim dosyaları üretebilir, mevcut .cudbox dosyalarını Excel'e dökebilirsiniz.</p>
           </div>
           <h3>Temel mantık: şablon + ölçü = yeni dosya</h3>
@@ -8193,7 +8195,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <tr><td>Kaset (Unit_X)</td><td>Makinedeki <b>dikey</b> kesim/bıçak istasyonu. Makinede 7, 8, 12… kaset olabilir.</td></tr>
             <tr><td>Unit_Y</td><td><b>Yatay</b> hareket — sac boyunca yapılan kesim/kat çizgileri (genelde 32 adete kadar).</td></tr>
             <tr><td>Segment</td><td>İki çizgi arasındaki bölüm. Segment sayısı = çizgi sayısı − 1.</td></tr>
-            <tr><td>Ofset</td><td>Bir kaseti hedeflenen aralığı tutturmak için kaydırma miktarı (mm).</td></tr>
+            <!-- <tr><td>Ofset</td><td>Bir kaseti hedeflenen aralığı tutturmak için kaydırma miktarı (mm).</td></tr> -->
             <tr><td>QBOX.txt</td><td>Makineye gönderilen kesim listesi dosyası — her satır bir kutu işi.</td></tr>
             <tr><td>.dat</td><td>Makinenin “not defteri” dosyası; ölçü satırlarını UTF-16 metin olarak tutar.</td></tr>
           </table>
@@ -8315,7 +8317,7 @@ document.addEventListener('DOMContentLoaded', () => {
           Kutu tipi dosya adındaki FEFCO kodundan bulunur. Aynı dosyayı tekrar yüklerseniz eski satırın üzerine yazılır.</div>
         </section>
 
-        <section id="g-ofset" data-ico="📏" data-nav="Kaset Ofset">
+        <!-- <section id="g-ofset" data-ico="📏" data-nav="Kaset Ofset">
           <h2><span class="n">09</span> 📏 Kaset Ofset — makine ayarı</h2>
           <div class="ork-lead"><p>Makineden çıkan kutunun aralıkları hedeften sapıyorsa, hangi kaseti <b>kaç mm, hangi yöne</b> kaydıracağınızı hesaplar.
           Elle deneme-yanılmayı bitirir.</p></div>
@@ -8335,10 +8337,10 @@ document.addEventListener('DOMContentLoaded', () => {
           Bu yüzden tüm kasetler tek bir zincir olarak çözülür: <code>ofset(k+1) = ofset(k) − (hedef − ölçülen)</code>.</p>
           <div class="ork-note">Kasetler <b>sağdan sola</b> numaralanır: en sağdaki dikey çizgi <b>K1</b>'dir.
           Her kart iki kaset arasındaki aralığı temsil eder; küçük turuncu kutu <b>hedef</b>, büyük kutu <b>ölçülen</b> değerdir.</div>
-        </section>
+        </section> -->
 
         <section id="g-txt" data-ico="📝" data-nav="TXT (QBOX) Oluşturucu">
-          <h2><span class="n">10</span> 📝 TXT Oluşturucu — QBOX.txt kesim listesi</h2>
+          <h2><span class="n">09</span> 📝 TXT Oluşturucu — QBOX.txt kesim listesi</h2>
           <p>Makineye gönderilecek kesim listesini hazırlar. Her satır bir kutu işidir.</p>
           <ol class="ork-steps">
             <li><b>⚙ Şablon Yönet</b> FEFCO şablonlarınızı tanımlayın: kod, varsayılan H/B/L/T, K, Yön, Konum, Üretim Tipi, Kapak Farkı ve Adet.
@@ -8370,7 +8372,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </section>
 
         <section id="g-dat" data-ico="📄" data-nav="DAT Oluşturucu">
-          <h2><span class="n">11</span> 📄 DAT Oluşturucu</h2>
+          <h2><span class="n">10</span> 📄 DAT Oluşturucu</h2>
           <p>Makinenin not defteri formatındaki <code>.dat</code> dosyasını üretir.</p>
           <div class="ork-tip"><b>En sağlıklı yol:</b> önce makineden çıkan <b>gerçek bir .dat dosyasını</b> yükleyin.
           Program sütun sayısını, hangi sütunun ne olduğunu, sayı biçimini (ör. <code>960.000000</code>), kodlamayı ve satır sonunu öğrenir;
@@ -8388,7 +8390,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </section>
 
         <section id="g-akis" data-ico="🔁" data-nav="Hangi iş için hangi sekme?">
-          <h2><span class="n">12</span> Hangi iş için hangi sekme?</h2>
+          <h2><span class="n">11</span> Hangi iş için hangi sekme?</h2>
           <div class="ork-scroll">
           <table class="ork-t">
             <tr><th>İhtiyacınız</th><th>Gideceğiniz yer</th></tr>
@@ -8399,7 +8401,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <tr><td>İki kutuyu tek kalıpta yan yana kesmek</td><td>✏️ Kutu Tasarımcısı → 🔗 Birleştir</td></tr>
             <tr><td>Dağınık Excel'i düzene sokmak</td><td>🔄 Excel Dönüştürücü</td></tr>
             <tr><td>Elimdeki .cudbox'ların ölçü listesini çıkarmak</td><td>📦 CUDBOX → Excel</td></tr>
-            <tr><td>Makinede aralıklar tutmuyor, ayar gerekiyor</td><td>📏 Kaset Ofset</td></tr>
+            <!-- <tr><td>Makinede aralıklar tutmuyor, ayar gerekiyor</td><td>📏 Kaset Ofset</td></tr> -->
             <tr><td>Makineye kesim listesi göndermek</td><td>📝 TXT Oluşturucu</td></tr>
             <tr><td>Makine not defteri dosyası üretmek</td><td>📄 DAT Oluşturucu</td></tr>
           </table>
@@ -8407,7 +8409,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </section>
 
         <section id="g-sss" data-ico="❓" data-nav="SSS ve sorun giderme">
-          <h2><span class="n">13</span> SSS ve sorun giderme</h2>
+          <h2><span class="n">12</span> SSS ve sorun giderme</h2>
           <h4>“Hatalı” sayacı dolu — neden?</h4>
           <p>O satırlarda genelde eksik ölçü, boş hücre, sayı yerine metin (“960 mm”) veya tanınmayan şablon adı vardır. Excel'i düzeltip tekrar deneyin.</p>
           <h4>Şablonum listede görünmüyor.</h4>
@@ -8417,8 +8419,8 @@ document.addEventListener('DOMContentLoaded', () => {
           <h4>Üretilen dosyanın ölçüleri yanlış.</h4>
           <p>Şablonun değişken adlarıyla Excel sütunlarınız eşleşmiyor olabilir. Şablon kartına tıklayıp içindeki argümanları (B, L, H, T, K1…) görün,
           sütun eşleştirmeyi ona göre yapın.</p>
-          <h4>Kaset ofset tablosu “limit aşımı” diyor.</h4>
-          <p>İstenen kayma makinenin izin verdiği sınırı aşıyor. <b>Kayma limiti (mm)</b> değerini veya dağıtım modunu (Dengeli / Merkezi koru) değiştirin.</p>
+          <!-- <h4>Kaset ofset tablosu “limit aşımı” diyor.</h4>
+          <p>İstenen kayma makinenin izin verdiği sınırı aşıyor. <b>Kayma limiti (mm)</b> değerini veya dağıtım modunu (Dengeli / Merkezi koru) değiştirin.</p> -->
           <h4>Verilerim/şablonlarım kayboldu.</h4>
           <p>Tarayıcı verileri temizlenmiştir. Orijinal .cudbox dosyalarınızı tekrar yükleyin — bu yüzden onları her zaman bir klasörde saklayın.</p>
           <h4>Program başka bilgisayarda çalışır mı?</h4>
